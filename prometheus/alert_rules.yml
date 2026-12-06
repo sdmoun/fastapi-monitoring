@@ -1,0 +1,38 @@
+groups:
+  - name: fastapi-alerts
+    rules:
+      # L'application ne répond plus au scraping
+      - alert: FastAPIDown
+        expr: up{job="fastapi"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "L'application FastAPI est indisponible"
+          description: "La cible {{ $labels.instance }} ne répond plus depuis plus de 30 secondes."
+
+      # Plus de 5 % des requêtes finissent en erreur 5xx
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="fastapi", status=~"5.."}[1m]))
+            /
+          sum(rate(http_requests_total{job="fastapi"}[1m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taux d'erreur élevé sur FastAPI"
+          description: "{{ $value | humanizePercentage }} des requêtes renvoient une erreur 5xx."
+
+      # 95 % des requêtes doivent répondre en moins d'1 seconde
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="fastapi"}[1m]))
+          ) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latence p95 élevée sur FastAPI"
+          description: "Le percentile 95 de la latence est de {{ $value | humanizeDuration }}."

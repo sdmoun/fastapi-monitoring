@@ -1,0 +1,25 @@
+global:
+  scrape_interval: 5s        # fréquence de collecte (courte pour la démo)
+  evaluation_interval: 5s    # fréquence d'évaluation des règles d'alerte
+
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+
+scrape_configs:
+  # Prometheus se supervise lui-même
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Application FastAPI (nom du service docker-compose : app)
+  - job_name: fastapi
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:8000"]
+        labels:
+          env: dev
+
+  # Métriques système
+  - job_name: node-exporter
+    static_configs:
+      - targets: ["node-exporter:9100"]
